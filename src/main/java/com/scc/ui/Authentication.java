@@ -73,13 +73,20 @@ public class Authentication {
         }
     }
 
+
     private void routeToMenu(User user) {
         switch (user.roles()) {
-            // ✅ SECRETARY → DIRETSO SA ADMIN PANEL
-            case "SECRETARY" -> new AdminMenu(userDao, sc).display();
-            case "BARANGAY OFFICIAL" -> new OfficialMenu(userDao, sc).display();
-            case "RESIDENT" -> new ResidentMenu(userDao, sc).display();
-            default -> System.out.println("⚠️ Unknown role");
+            case "SECRETARY" ->
+                    new SecretaryMenu(userDao, sc, user).display();
+
+            case "BARANGAY OFFICIAL" ->
+                    new OfficialMenu(userDao, sc).display();
+
+            case "RESIDENT" ->
+                    new ResidentMenu(userDao, sc).display();
+
+            default ->
+                    System.out.println("Unknown role");
         }
     }
 }

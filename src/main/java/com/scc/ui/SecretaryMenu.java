@@ -1,19 +1,25 @@
+
 package com.scc.ui;
 
 import com.scc.dao.UserDao;
+import com.scc.model.User;
 import java.util.Scanner;
 
 public class SecretaryMenu {
+
     private final UserDao userDao;
     private final Scanner sc;
+    private final User currentAdmin;
 
-    public SecretaryMenu(UserDao userDao, Scanner sc) {
+    public SecretaryMenu(UserDao userDao, Scanner sc, User currentAdmin) {
         this.userDao = userDao;
         this.sc = sc;
+        this.currentAdmin = currentAdmin;
     }
 
     public void display() {
         boolean running = true;
+
         while (running) {
             System.out.println("\n========================================");
             System.out.println("    BARANGAY SECRETARY DASHBOARD        ");
@@ -26,12 +32,15 @@ public class SecretaryMenu {
             System.out.print("Enter choice: ");
 
             switch (sc.nextLine().trim()) {
-                case "1" -> new AdminMenu(userDao, sc).display();
-                case "2" -> System.out.println("📋 Clearance Requests — Module Coming Soon");
-                case "3" -> System.out.println("✅ Process Application — Module Coming Soon");
-                case "4" -> System.out.println("📊 Reports — Module Coming Soon");
-                case "5" -> { running = false; System.out.println("👋 Logged out"); }
-                default -> System.out.println("❌ Invalid choice");
+                case "1" -> new AdminMenu(userDao, sc, currentAdmin).display();
+                case "2" -> System.out.println("Clearance Requests - Module Coming Soon");
+                case "3" -> System.out.println("Process Application - Module Coming Soon");
+                case "4" -> System.out.println("Reports - Module Coming Soon");
+                case "5" -> {
+                    running = false;
+                    System.out.println("Logged out");
+                }
+                default -> System.out.println("Invalid choice");
             }
         }
     }

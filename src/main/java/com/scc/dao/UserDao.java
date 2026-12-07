@@ -52,7 +52,7 @@ public class UserDao {
         }
     }
 
-    // ✅ D5: Return ALL users as List<User>
+
     public List<User> getAllUsers() {
         List<User> list = new ArrayList<>();
         String sql = "SELECT id, username, roles, status FROM users ORDER BY id";
@@ -88,11 +88,12 @@ public class UserDao {
                         rs.getString("status")
                 ));
             }
-        } catch (SQLException e) { System.err.println("Error: " + e.getMessage()); }
+        } catch (SQLException e) { System.err.println("Error: " + e.getMessage());
+        }
         return list;
     }
 
-    // ✅ D5: Parameterized update
+
     public boolean approveUser(int userId) {
         String sql = "UPDATE users SET status = 'APPROVED' WHERE id = ? AND status = 'PENDING'";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -114,19 +115,30 @@ public class UserDao {
             pstmt.setString(3, role);
             pstmt.setString(4, status);
             return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) { return false; }
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
-    public boolean updateUser(int id, String newRole, String newStatus) {
+
+    public boolean updateUserRoleAndStatus(int userId, String newRole, String newStatus) {
         String sql = "UPDATE users SET roles = ?, status = ? WHERE id = ?";
+
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, newRole);
-            pstmt.setString(2, newStatus);
-            pstmt.setInt(3, id);
+
+            pstmt.setString(1, newRole.toUpperCase());
+            pstmt.setString(2, newStatus.toUpperCase());
+            pstmt.setInt(3, userId);
+
             return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) { return false; }
+
+        } catch (SQLException e) {
+            System.err.println("Update error: " + e.getMessage());
+            return false;
+        }
     }
+
 
     public boolean deleteUser(int id) {
         String sql = "DELETE FROM users WHERE id = ?";

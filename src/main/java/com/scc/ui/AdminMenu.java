@@ -1,3 +1,4 @@
+
 package com.scc.ui;
 
 import com.scc.dao.UserDao;
@@ -6,18 +7,23 @@ import java.util.List;
 import java.util.Scanner;
 
 public class AdminMenu {
+
     private final UserDao userDao;
     private final Scanner sc;
+    private final User currentAdmin;
 
-    public AdminMenu(UserDao userDao, Scanner sc) {
+    public AdminMenu(UserDao userDao, Scanner sc, User currentAdmin) {
         this.userDao = userDao;
         this.sc = sc;
+        this.currentAdmin = currentAdmin;
     }
 
     private void printUserTable(List<User> users) {
         System.out.println("-------------------------------------------------------");
-        System.out.printf("%-5s | %-15s | %-18s | %-10s%n", "ID", "USERNAME", "ROLE", "STATUS");
+        System.out.printf("%-5s | %-15s | %-18s | %-10s%n",
+                "ID", "USERNAME", "ROLE", "STATUS");
         System.out.println("-------------------------------------------------------");
+
         if (users.isEmpty()) {
             System.out.println("     No records found");
         } else {
@@ -26,11 +32,68 @@ public class AdminMenu {
                         u.id(), u.username(), u.roles(), u.status());
             }
         }
+
         System.out.println("-------------------------------------------------------");
+    }
+
+    // D7: Safe integer input
+    private int readIntInput(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+
+            try {
+                return Integer.parseInt(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a number.");
+            }
+        }
+    }
+
+    // D7: Validate roles
+    private String readValidRole() {
+        while (true) {
+            System.out.println("Valid Roles: SECRETARY, BARANGAY OFFICIAL, RESIDENT");
+            System.out.print("New Role (0 = Cancel): ");
+
+            String role = sc.nextLine().trim().toUpperCase();
+
+            if (role.equals("0")) {
+                return null;
+            }
+
+            if (role.equals("SECRETARY")
+                    || role.equals("BARANGAY OFFICIAL")
+                    || role.equals("RESIDENT")) {
+                return role;
+            }
+
+            System.out.println("Invalid role. Please try again.");
+        }
+    }
+
+    // D7: Validate statuses
+    private String readValidStatus() {
+        while (true) {
+            System.out.println("Valid Statuses: APPROVED, PENDING");
+            System.out.print("New Status (0 = Cancel): ");
+
+            String status = sc.nextLine().trim().toUpperCase();
+
+            if (status.equals("0")) {
+                return null;
+            }
+
+            if (status.equals("APPROVED") || status.equals("PENDING")) {
+                return status;
+            }
+
+            System.out.println("Invalid status. Please try again.");
+        }
     }
 
     public void display() {
         boolean running = true;
+
         while (running) {
             System.out.println("\n========================================");
             System.out.println("         ADMINISTRATIVE PANEL           ");
@@ -42,17 +105,21 @@ public class AdminMenu {
             System.out.println("5. Update User");
             System.out.println("6. Delete User");
             System.out.println("7. Logout");
-            System.out.print("Enter choice: ");
 
-            switch (sc.nextLine().trim()) {
-                case "1" -> viewAllUsers();
-                case "2" -> viewPending();
-                case "3" -> approveOne();
-                case "4" -> addNewUser();
-                case "5" -> updateUser();
-                case "6" -> deleteUser();
-                case "7" -> { running = false; System.out.println("👋 Logged out"); }
-                default -> System.out.println("❌ Invalid choice");
+            int choice = readIntInput("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> viewAllUsers();
+                case 2 -> viewPending();
+                case 3 -> approveOne();
+                case 4 -> addNewUser();
+                case 5 -> updateUser();
+                case 6 -> deleteUser();
+                case 7 -> {
+                    running = false;
+                    System.out.println("Logged out");
+                }
+                default -> System.out.println("Invalid choice");
             }
         }
     }
@@ -69,93 +136,136 @@ public class AdminMenu {
 
     private void approveOne() {
         List<User> pending = userDao.getPendingUsers();
+
         if (pending.isEmpty()) {
-            System.out.println("✅ No pending accounts");
+            System.out.println("No pending accounts");
             return;
         }
+
         printUserTable(pending);
 
-        System.out.print("Enter User ID to approve (0 = Cancel): ");
-        try {
-            int id = Integer.parseInt(sc.nextLine().trim());
-            if (id == 0) {
-                System.out.println("⚠️ Approval cancelled");
-                return;
-            }
-            boolean exists = pending.stream().anyMatch(u -> u.id() == id);
-            if (!exists) {
-                System.out.println("❌ ID not in pending list — cancelled");
-                return;
-            }
-            if (userDao.approveUser(id)) {
-                System.out.println("✅ User approved successfully!");
-            } else {
-                System.out.println("❌ Approval failed");
-            }
-        } catch (NumberFormatException e) {
-            System.out.println("❌ Invalid input — cancelled");
+        int id = readIntInput("Enter User ID to approve (0 = Cancel): ");
+
+        if (id == 0) {
+            System.out.println("Approval cancelled");
+            return;
+        }
+
+        boolean exists = pending.stream().anyMatch(u -> u.id() == id);
+
+        if (!exists) {
+            System.out.println("ID not in pending list");
+            return;
+        }
+
+        if (userDao.approveUser(id)) {
+            System.out.println("User approved successfully!");
+        } else {
+            System.out.println("Approval failed");
         }
     }
 
     private void addNewUser() {
         System.out.print("Username: ");
         String u = sc.nextLine().trim();
+
         System.out.print("Password: ");
         String p = sc.nextLine().trim();
 
-        System.out.println("Role: 1=SECRETARY | 2=BARANGAY OFFICIAL | 3=RESIDENT");
-        System.out.print("Choice: ");
-        String role;
-        try {
-            int r = Integer.parseInt(sc.nextLine().trim());
-            role = switch (r) {
-                case 1 -> "SECRETARY";
-                case 2 -> "BARANGAY OFFICIAL";
-                case 3 -> "RESIDENT";
-                default -> null;
-            };
-            if (role == null) { System.out.println("❌ Invalid role"); return; }
-        } catch (NumberFormatException e) { System.out.println("❌ Enter number"); return; }
+        String role = readValidRole();
+        if (role == null) {
+            System.out.println("Adding user cancelled");
+            return;
+        }
 
-        System.out.println("Status: 1=PENDING | 2=APPROVED");
-        System.out.print("Choice: ");
-        String status;
-        try {
-            int s = Integer.parseInt(sc.nextLine().trim());
-            status = switch (s) {
-                case 1 -> "PENDING";
-                case 2 -> "APPROVED";
-                default -> null;
-            };
-            if (status == null) { System.out.println("❌ Invalid status"); return; }
-        } catch (NumberFormatException e) { System.out.println("❌ Enter number"); return; }
+        String status = readValidStatus();
+        if (status == null) {
+            System.out.println("Adding user cancelled");
+            return;
+        }
 
         System.out.println(userDao.addUserWithStatus(u, p, role, status)
-                ? "✅ User added — Status: " + status : "❌ Failed");
+                ? "User added - Status: " + status
+                : "Failed to add user");
     }
 
+    // D7: Update user role and status
     private void updateUser() {
-        viewAllUsers();
-        System.out.print("User ID to update: ");
-        try {
-            int id = Integer.parseInt(sc.nextLine().trim());
-            System.out.print("New Role: ");
-            String role = sc.nextLine().trim().toUpperCase();
-            System.out.print("New Status: ");
-            String status = sc.nextLine().trim().toUpperCase();
-            System.out.println(userDao.updateUser(id, role, status) ? "✅ Updated" : "❌ Not found");
-        } catch (NumberFormatException e) { System.out.println("❌ Invalid ID"); }
+        List<User> users = userDao.getAllUsers();
+
+        if (users.isEmpty()) {
+            System.out.println("No users available");
+            return;
+        }
+
+        printUserTable(users);
+
+        int targetUserId = readIntInput("Target User ID (0 = Cancel): ");
+
+        if (targetUserId == 0) {
+            System.out.println("Update cancelled");
+            return;
+        }
+
+        User targetUser = users.stream()
+                .filter(u -> u.id() == targetUserId)
+                .findFirst()
+                .orElse(null);
+
+        if (targetUser == null) {
+            System.out.println("User ID not found");
+            return;
+        }
+
+        // D7: Prevent modifying currently active admin account
+        if (targetUserId == currentAdmin.id()) {
+            System.out.println(
+                    "WARNING: Modifying the currently active admin account is restricted.");
+            return;
+        }
+
+        String newRole = readValidRole();
+
+        if (newRole == null) {
+            System.out.println("Update cancelled");
+            return;
+        }
+
+        String newStatus = readValidStatus();
+
+        if (newStatus == null) {
+            System.out.println("Update cancelled");
+            return;
+        }
+
+        boolean success = userDao.updateUserRoleAndStatus(
+                targetUserId, newRole, newStatus);
+
+        if (success) {
+            System.out.println("User role and status updated successfully!");
+        } else {
+            System.out.println("Update failed");
+        }
     }
 
     private void deleteUser() {
         viewAllUsers();
-        System.out.print("User ID to DELETE: ");
-        try {
-            int id = Integer.parseInt(sc.nextLine().trim());
-            System.out.print("Confirm (y/n): ");
-            if (sc.nextLine().trim().equalsIgnoreCase("y")) {
-                System.out.println(userDao.deleteUser(id) ? "✅ Deleted" : "❌ Failed");
-            }
-        } catch (NumberFormatException e) { System.out.println("❌ Invalid ID"); }
+
+        int id = readIntInput("User ID to DELETE (0 = Cancel): ");
+
+        if (id == 0) {
+            System.out.println("Delete cancelled");
+            return;
+        }
+
+        System.out.print("Confirm (y/n): ");
+
+        if (sc.nextLine().trim().equalsIgnoreCase("y")) {
+            System.out.println(userDao.deleteUser(id)
+                    ? "Deleted successfully"
+                    : "Delete failed");
+        } else {
+            System.out.println("Delete cancelled");
+        }
     }
 }

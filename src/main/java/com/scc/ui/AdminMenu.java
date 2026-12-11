@@ -1,19 +1,22 @@
-
 package com.scc.ui;
 
 import com.scc.dao.UserDao;
+import com.scc.dao.ActivityLogDao;
 import com.scc.model.User;
+import com.scc.model.ActivityLog;
 import java.util.List;
 import java.util.Scanner;
 
 public class AdminMenu {
 
     private final UserDao userDao;
+    private final ActivityLogDao activityLogDao;
     private final Scanner sc;
     private final User currentAdmin;
 
     public AdminMenu(UserDao userDao, Scanner sc, User currentAdmin) {
         this.userDao = userDao;
+        this.activityLogDao = new ActivityLogDao();
         this.sc = sc;
         this.currentAdmin = currentAdmin;
     }
@@ -104,7 +107,8 @@ public class AdminMenu {
             System.out.println("4. Add New User");
             System.out.println("5. Update User");
             System.out.println("6. Delete User");
-            System.out.println("7. Logout");
+            System.out.println("7. View System Audit Logs");
+            System.out.println("8. Logout");
 
             int choice = readIntInput("Enter choice: ");
 
@@ -115,7 +119,8 @@ public class AdminMenu {
                 case 4 -> addNewUser();
                 case 5 -> updateUser();
                 case 6 -> deleteUser();
-                case 7 -> {
+                case 7 -> viewAuditLogs();
+                case 8 -> {
                     running = false;
                     System.out.println("Logged out");
                 }
@@ -158,7 +163,7 @@ public class AdminMenu {
             return;
         }
 
-        if (userDao.approveUser(id)) {
+        if (userDao.approveUser(id, currentAdmin.id())) {
             System.out.println("User approved successfully!");
         } else {
             System.out.println("Approval failed");
@@ -239,7 +244,7 @@ public class AdminMenu {
         }
 
         boolean success = userDao.updateUserRoleAndStatus(
-                targetUserId, newRole, newStatus);
+                targetUserId, newRole, newStatus, currentAdmin.id());
 
         if (success) {
             System.out.println("User role and status updated successfully!");
@@ -266,6 +271,78 @@ public class AdminMenu {
                     : "Delete failed");
         } else {
             System.out.println("Delete cancelled");
+        }
+    }
+
+    // D8: View and manage System Audit Logs
+    private void viewAuditLogs() {
+        boolean running = true;
+
+        while (running) {
+            System.out.println("\n========================================");
+            System.out.println("         SYSTEM AUDIT LOGS              ");
+            System.out.println("========================================");
+            System.out.println("1. View All System Logs");
+            System.out.println("2. Filter Logs by User ID");
+            System.out.println("3. Clear Historical Logs");
+            System.out.println("4. Back to Admin Menu");
+
+            int choice = readIntInput("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> printAuditLogs(activityLogDao.getAllLogs());
+
+                case 2 -> {
+                    int userId = readIntInput("Enter User ID to filter: ");
+                    printAuditLogs(activityLogDao.getLogsByUserId(userId));
+                }
+
+                case 3 -> clearHistoricalLogs();
+
+                case 4 -> running = false;
+
+                default -> System.out.println("Invalid choice");
+            }
+        }
+    }
+
+    private void printAuditLogs(List<ActivityLog> logs) {
+        System.out.println("\n-----------------------------------------------------------------------------------------------");
+        System.out.printf("%-5s | %-8s | %-18s | %-35s | %-20s%n",
+                "ID", "USER ID", "ACTION TYPE", "DESCRIPTION", "TIMESTAMP");
+        System.out.println("-----------------------------------------------------------------------------------------------");
+
+        if (logs.isEmpty()) {
+            System.out.println("No audit logs found.");
+        } else {
+            for (ActivityLog log : logs) {
+                System.out.printf("%-5d | %-8d | %-18s | %-35s | %-20s%n",
+                        log.getId(),
+                        log.getUserId(),
+                        log.getActionType(),
+                        log.getDescription(),
+                        log.getTimestamp());
+            }
+        }
+
+        System.out.println("-----------------------------------------------------------------------------------------------");
+    }
+
+    // D8: Safely clear historical logs
+    private void clearHistoricalLogs() {
+        System.out.println("\nWARNING: This will permanently clear historical audit logs.");
+        System.out.print("Are you sure? (y/n): ");
+
+        String confirmation = sc.nextLine().trim();
+
+        if (confirmation.equalsIgnoreCase("y")) {
+            if (activityLogDao.clearAllLogs()) {
+                System.out.println("Historical audit logs cleared successfully.");
+            } else {
+                System.out.println("Failed to clear audit logs.");
+            }
+        } else {
+            System.out.println("Clear operation cancelled.");
         }
     }
 }

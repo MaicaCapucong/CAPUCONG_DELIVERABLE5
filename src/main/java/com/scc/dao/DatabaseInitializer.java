@@ -5,7 +5,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class DatabaseInitializer {
+
     public static void initialize() {
+
         String createUsers = """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -16,11 +18,24 @@ public class DatabaseInitializer {
             );
             """;
 
+        String createActivityLogs = """
+            CREATE TABLE IF NOT EXISTS activity_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                action_type TEXT NOT NULL,
+                description TEXT NOT NULL,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+            """;
+
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
 
             stmt.execute(createUsers);
+            stmt.execute(createActivityLogs);
+
             ensureDefaultAdmin(conn);
+
             System.out.println("✅ Database initialized");
 
         } catch (SQLException e) {
@@ -29,7 +44,9 @@ public class DatabaseInitializer {
     }
 
     private static void ensureDefaultAdmin(Connection conn) throws SQLException {
+
         String check = "SELECT COUNT(*) FROM users WHERE roles = 'SECRETARY'";
+
         String insert = """
             INSERT OR IGNORE INTO users(username, password, roles, status)
             VALUES('admin', 'admin123', 'SECRETARY', 'APPROVED');
@@ -37,6 +54,7 @@ public class DatabaseInitializer {
 
         try (Statement stmt = conn.createStatement();
              var rs = stmt.executeQuery(check)) {
+
             if (rs.next() && rs.getInt(1) == 0) {
                 stmt.executeUpdate(insert);
                 System.out.println("🔑 Default: admin / admin123");
